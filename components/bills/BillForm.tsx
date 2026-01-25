@@ -23,12 +23,17 @@ export default function BillForm({ initialData, onSave, onCancel }: BillFormProp
     cheque_number: initialData?.cheque_number || "",
     note: initialData?.note || "",
     status: (initialData?.status || "pending") as BillStatus,
-    products: initialData ? (JSON.parse(initialData.products) as BillItem[]).map(item => ({
-      ...item,
-      price: Number(item.price),
-      total: Number(item.total),
-      quantity: Number(item.quantity)
-    })) : [] as BillItem[],
+    products: initialData ? (() => {
+      const prods = typeof initialData.products === 'string' 
+        ? JSON.parse(initialData.products) 
+        : initialData.products;
+      return (prods as BillItem[]).map(item => ({
+        ...item,
+        price: Number(item.price),
+        total: Number(item.total),
+        quantity: Number(item.quantity)
+      }));
+    })() : [] as BillItem[],
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});

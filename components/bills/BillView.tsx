@@ -8,12 +8,17 @@ interface BillViewProps {
 }
 
 export default function BillView({ bill, onClose }: BillViewProps) {
-  const products = (JSON.parse(bill.products) as BillItem[]).map(item => ({
-    ...item,
-    price: Number(item.price),
-    total: Number(item.total),
-    quantity: Number(item.quantity)
-  }));
+  const products = (() => {
+    const prods = typeof bill.products === 'string'
+      ? JSON.parse(bill.products)
+      : bill.products;
+    return (prods as BillItem[]).map(item => ({
+      ...item,
+      price: Number(item.price),
+      total: Number(item.total),
+      quantity: Number(item.quantity)
+    }));
+  })();
   const totalProductsCount = products.length;
 
   return (

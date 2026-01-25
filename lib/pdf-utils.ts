@@ -72,7 +72,9 @@ export const generateStockReport = (products: StockProduct[], totalValue: number
 
 export const generateBillPDF = (bill: Bill) => {
   const doc = new jsPDF();
-  const items = JSON.parse(bill.products) as BillItem[];
+  const items = (typeof bill.products === 'string' 
+    ? JSON.parse(bill.products) 
+    : bill.products) as BillItem[];
 
   // Shop Header
   doc.setFontSize(24);
