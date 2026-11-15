@@ -32,7 +32,7 @@ export default function BillsPage() {
   const fetchBills = async () => {
     setLoading(true);
     try {
-      let url = "/api/bills";
+      const url = "/api/bills";
       const params = new URLSearchParams();
 
       if (activeTab !== "all" && activeTab !== "loans" && activeTab !== "custom") {

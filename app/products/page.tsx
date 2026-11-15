@@ -5,6 +5,9 @@ import { Product } from "@/lib/types";
 import ProductForm from "@/components/products/ProductForm";
 import Pagination from "@/components/common/Pagination";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
+import ActionMenu from "@/components/common/ActionMenu";
+import StockAdjustmentModal from "@/components/products/StockAdjustmentModal";
+import { Pencil, Trash2, SlidersHorizontal } from "lucide-react";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -15,6 +18,7 @@ export default function ProductsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; productId: string | null }>({ isOpen: false, productId: null });
+  const [adjustingProduct, setAdjustingProduct] = useState<Product | null>(null);
 
   const fetchProducts = async () => {
     try {
@@ -81,6 +85,27 @@ export default function ProductsPage() {
       console.error("Failed to delete product:", error);
     } finally {
       setDeleteConfirm({ isOpen: false, productId: null });
+    }
+  };
+
+  const handleStockAdjust = async (productId: string, newQuantity: number) => {
+    try {
+      const res = await fetch(`/api/products/${productId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stock_quantity: newQuantity }),
+      });
+      if (!res.ok) {
+        throw new Error("Failed to adjust stock");
+      }
+      setProducts((prev) =>
+        prev.map((prod) =>
+          prod.id === productId ? { ...prod, stock_quantity: newQuantity } : prod
+        )
+      );
+    } catch (error) {
+      console.error("Failed to adjust stock:", error);
+      throw error;
     }
   };
 
@@ -183,18 +208,32 @@ export default function ProductsPage() {
                           </span>
                         </td>
                         <td className="relative whitespace-nowrap py-4 pl-3 pr-4 text-right text-sm font-medium sm:pr-6">
-                          <button
-                            onClick={() => handleEdit(p)}
-                            className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300 mr-4"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            onClick={() => handleDelete(p.id)}
-                            className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
-                          >
-                            Delete
-                          </button>
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setAdjustingProduct(p)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 transition-colors"
+                              title="Directly add or remove stock"
+                            >
+                              <SlidersHorizontal className="w-3.5 h-3.5" />
+                              <span>Adjust Stock</span>
+                            </button>
+                            <ActionMenu
+                              items={[
+                                {
+                                  label: "Edit",
+                                  icon: <Pencil className="w-4 h-4" />,
+                                  onClick: () => handleEdit(p),
+                                },
+                                {
+                                  label: "Delete",
+                                  icon: <Trash2 className="w-4 h-4" />,
+                                  onClick: () => handleDelete(p.id),
+                                  variant: "danger",
+                                },
+                              ]}
+                            />
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -221,6 +260,15 @@ export default function ProductsPage() {
         onConfirm={confirmDelete}
         onCancel={() => setDeleteConfirm({ isOpen: false, productId: null })}
       />
+
+      {adjustingProduct && (
+        <StockAdjustmentModal
+          product={adjustingProduct}
+          isOpen={Boolean(adjustingProduct)}
+          onClose={() => setAdjustingProduct(null)}
+          onConfirm={handleStockAdjust}
+        />
+      )}
     </div>
   );
 }
